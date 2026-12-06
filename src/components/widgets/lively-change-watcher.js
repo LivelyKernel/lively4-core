@@ -271,6 +271,13 @@ The file watcher now properly handles connection lifecycle with the component's 
       url: url,
       displayTime: timestamp
     };
+
+    // Tell everyone else on the page, for files this watcher does not apply itself (images, fonts, data):
+    // code that caches what it fetched listens and forgets the changed file.
+    // window.addEventListener('lively-file-change', e => e.detail.url / e.detail.eventType)
+    window.dispatchEvent(new CustomEvent('lively-file-change', {
+      detail: { url, path: change.path, eventType: change.eventType }
+    }));
     
     this.changes.unshift(changeInfo);
     
