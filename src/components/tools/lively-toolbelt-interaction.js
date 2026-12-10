@@ -122,7 +122,7 @@ function svgEl(tag, attrs = {}) {
 
 // Is a key event headed for a text-editable target — i.e. the user is typing, so a mode
 // key must NOT be stolen? Everything else (world, the toolbelt itself, a focused morph)
-// is fair game. `composedPath()[0]` on a composed key event is the innermost target, so
+// is fair game, except an element that owns its keys (see ownsKeys). `composedPath()[0]` on a composed key event is the innermost target, so
 // it sees through shadow DOM into editors. This deliberately replaces graffle's stricter
 // isGlobalKeyboardFocusElement, which only accepts document.body and so rejected the
 // common case where the toolbelt (a focusable morph) holds focus after a reload.
@@ -132,6 +132,13 @@ function isTypingTarget(el) {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
   if (el.isContentEditable) return true
   return el.getAttribute && el.getAttribute('role') === 'textbox'
+}
+
+// Is a key event headed into something that takes plain keys itself (a game with its own R / E / Z / Y)?
+// Such an element says so with the `data-owns-keys` attribute; while the focus is inside it, the toolbelt
+// claims no key (the toolbelt's buttons still work, and so do its keys once the focus is elsewhere).
+function ownsKeys(evt) {
+  return evt.composedPath().some(el => el.hasAttribute && el.hasAttribute('data-owns-keys'))
 }
 
 // Sub-frame pointer samples. A real move always reports at least itself, but a
@@ -1143,6 +1150,7 @@ class DrawingController {
     const k = evt.key && evt.key.toLowerCase()
     if (!MODE_KEYS[k] && !ACTION_KEYS[k]) return null
     if (isTypingTarget(evt.composedPath()[0])) return null
+    if (ownsKeys(evt)) return null
     return k
   }
 
