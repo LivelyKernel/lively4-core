@@ -194,6 +194,13 @@ export class Point {
     return pt(-this.y, this.x);
   }
 
+  // This vector rescaled to length `m`, keeping its direction. A zero-length vector has no
+  // direction, so it stays zero.
+  withMagnitude(m) {
+    var r = this.r();
+    return r > 0 ? pt(this.x * m / r, this.y * m / r) : pt(0, 0);
+  }
+
   fastNormalized() {
     var r = this.fastR();
     return pt(this.x / r, this.y / r);
