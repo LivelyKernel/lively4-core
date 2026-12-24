@@ -589,7 +589,37 @@ export default class ClaudeSessions {
     
     return messages;
   }
-  
+
+  /**
+   * Count the lines (≈ raw messages) in a JSONL session without parsing it — cheap even for
+   * multi-MB sessions, so callers can page from the tail instead of loading everything.
+   * @param {string} sessionPath
+   * @returns {Promise<number>}
+   */
+  static async sessionLineCount(sessionPath) {
+    const result = await this.getTerminal().run(`sh -c "wc -l < '${sessionPath}'"`);
+    return parseInt((result.stdout || '').trim(), 10) || 0;
+  }
+
+  /**
+   * Load and parse a 1-based inclusive line range [from, to] of a JSONL session. Used for lazy
+   * paging of long conversations (load the tail, then earlier chunks on demand). Runs `sed`
+   * inside `sh -c` so it works under the server's cmd.exe on Windows too.
+   * @param {string} sessionPath
+   * @param {number} from - first line (1-based)
+   * @param {number} to - last line (1-based, inclusive)
+   * @returns {Promise<Array>} parsed message objects for that range
+   */
+  static async loadSessionLineRange(sessionPath, from, to) {
+    const result = await this.getTerminal().run(`sh -c "sed -n '${from},${to}p' '${sessionPath}'"`);
+    if (result.error && !result.stdout) {
+      throw new Error(result.stderr || result.error.message);
+    }
+    return (result.stdout || '').trim().split('\n').filter(l => l.trim()).map(l => {
+      try { return JSON.parse(l); } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+
   // Cost Calculation & Token Analysis Methods
   
   // Claude Sonnet 4 Pricing (per million tokens)

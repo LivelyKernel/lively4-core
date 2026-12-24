@@ -73,10 +73,12 @@ export default class LivelyToolbelt extends Morph {
   // SpeechRecognition session so nothing keeps listening in the background (the dock's
   // own disconnectedCallback is a second safety net).
   async onVoiceCommand(evt) {
-    const existing = document.body.querySelector(':scope > lively-voice-compose')
-    if (existing) {
-      if (existing.capture) existing.capture.abort()
-      existing.remove()
+    // Match every dock document-wide, not just a direct <body> child: a live-reload
+    // migration or an alternate open path can leave one that a `:scope >` check misses,
+    // which is how a press would spawn a second dock instead of closing the first.
+    const existing = [...document.querySelectorAll('lively-voice-compose')]
+    if (existing.length) {
+      existing.forEach(e => { if (e.capture) e.capture.abort(); e.remove() })
       this.classList.remove('voice-open')
       return
     }
