@@ -323,6 +323,13 @@ export default class Lively {
     return failed;
   }
 
+  // Module keys sorted by when SystemJS first created their records: an importer's record is made before
+  // those of its imports, so this is the order of the original load. Keys not loaded go last.
+  static inLoadOrder(keys) {
+    const rank = new Map([...System.entries()].map(([key], i) => [key, i]));
+    return [...keys].sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity));
+  }
+
   static async reloadModule(path, force = false, forceRetranspile, deep=true) {
     const startTime = performance.now();
 
@@ -390,7 +397,9 @@ export default class Lively {
     // console.log("[reloadModule] reload yourself ",(performance.now() - start) + `ms` ) 
     // start = performance.now()
 
-    // and update them
+    // and update them, in the order the page first loaded them: an import cycle then runs as it did then,
+    // instead of being entered halfway (a module running before the modules it needs)
+    dependedModules = this.inLoadOrder(dependedModules);
     let failedDependencies = [];
     for (let ea of dependedModules) {
       try {
