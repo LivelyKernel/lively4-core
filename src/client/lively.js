@@ -315,6 +315,14 @@ export default class Lively {
     System.delete(normalizedPath)
   }
 
+  // SystemJS keeps a module whose load failed and replays its error on every later import (System.get gives
+  // null for it). Drop such records so the next import fetches them again, e.g. after a broken save is fixed.
+  static unloadFailedModules() {
+    const failed = [...System.entries()].filter(([, ns]) => ns === null).map(([key]) => key);
+    failed.forEach(key => System.delete(key));
+    return failed;
+  }
+
   static async reloadModule(path, force = false, forceRetranspile, deep=true) {
     const startTime = performance.now();
 
@@ -338,6 +346,7 @@ export default class Lively {
     if(forceRetranspile) {
       System.forceRetranspilation = true;    
     }
+    this.unloadFailedModules();
     await this.unloadModule(path);
     let mod = await System.import(path);
     if(forceRetranspile) {
