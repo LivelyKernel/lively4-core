@@ -1,6 +1,6 @@
 export default async function preloaWebComponents(tagNames) {
-  // check already loaded components
-  const namesToPreload = tagNames.difference(Object.keys(lively.components.templates))
+  // check already loaded components: registered ones (a template alone may come from a live template update)
+  const namesToPreload = tagNames.difference(Object.keys(lively.components.prototypes))
   
   const loadingPromises = namesToPreload.map(tagName => {
     const tag = document.createElement(tagName);

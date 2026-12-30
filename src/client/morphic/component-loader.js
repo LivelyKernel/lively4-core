@@ -595,6 +595,10 @@ export default class ComponentLoader {
     if (!template) return;
     var name = template.id;
     if (!name) return;
+    // only a registered component's template is updated: one never loaded in this page reads its template when it is
+    // first used — a template stored here without its registration made preloadWebComponents skip loading it
+    // (the element then stayed an empty HTMLElement)
+    if (!ComponentLoader.prototypes[name]) return;
     var templateClone = document.importNode(template.content, true);
     ComponentLoader.templates[name] = templateClone;
     
